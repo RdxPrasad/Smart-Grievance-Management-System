@@ -6,6 +6,7 @@ from app.database import get_db
 from app.models import Grievance, User, Category, Department
 from app.schemas import GrievanceCreate, GrievanceUpdate, GrievanceResponse
 from app.dependencies import get_current_user, require_role
+from app.services.ai_classifier import classify_grievance_with_ai
 
 VALID_STATUSES = ["Open", "In Progress", "Resolved", "Rejected"]
 VALID_PRIORITIES = ["Low", "Medium", "High", "Urgent"]
@@ -71,6 +72,22 @@ def create_grievance(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Staff cannot submit grievances ❌"
         )
+    
+    if grievance.department_id is None or grievance.category_id is None or not grievance.priority :
+        try :
+            ai_result = classify_grievance_with_ai(grievance.complaint , db)
+
+            if grievance.department_id is None and ai_result.department_id :
+                grievance.department_id = ai_result.department_id
+
+            if grievance.category_id is None and ai_result.category_id :
+                grievance.category_id = ai_result.category_id
+            
+            if grievance.priority is None and ai_result.priority :
+                grievance.priority = ai_result.priority
+        
+        except :
+            pass
 
     # Validate category if provided
     if grievance.category_id is not None:
