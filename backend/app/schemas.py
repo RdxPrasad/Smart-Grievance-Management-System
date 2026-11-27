@@ -3,7 +3,7 @@ from asyncio import PriorityQueue
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr
 from uuid import UUID
-from typing import Optional , Literal
+from typing import Optional , Literal , List
 
 # USER TABLE
 class UserCreate(BaseModel):
@@ -84,7 +84,7 @@ class CategoryResponse(BaseModel):
 # GRIEVANCES TABLE
 class GrievanceCreate(BaseModel):
     complaint : str 
-    priority : str
+    priority : Optional[str] = None
     category_id : Optional[int] = None
     department_id: Optional[int] = None
 
@@ -143,3 +143,33 @@ class GrievanceClassificationResponse(BaseModel):
     reasoning : str 
     suggested_title : str 
 
+# ==========================================
+# RAG KNOWLEDGE BASE & RESOLUTION SCHEMAS
+# ==========================================
+
+class PolicyDocumentCreate(BaseModel):
+    title: str
+    content: str
+    department_id: Optional[int] = None
+
+class PolicyDocumentResponse(BaseModel):
+    id: int
+    title: str
+    department_id: Optional[int] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class RetrievedPolicyContext(BaseModel):
+    document_title: str
+    content: str
+    similarity_score: float
+
+class GrievanceResolutionSuggestion(BaseModel):
+    grievance_id: int
+    complaint_summary: str
+    recommended_action: str
+    relevant_policy_citations: List[str]
+    retrieved_contexts: List[RetrievedPolicyContext]
+    confidence_assessment: str

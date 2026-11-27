@@ -4,6 +4,7 @@ from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from pgvector.sqlalchemy import Vector
 
 
 class User(Base):
@@ -92,3 +93,35 @@ class GrievanceUpdate(Base):
     # ORM Relationships
     grievance = relationship("Grievance", back_populates="updates")
     updater = relationship("User", back_populates="updates")
+
+
+
+
+class PolicyDocument(Base) :
+    __tablename__ = "policy_documents"
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    title = Column(String(255), nullable=False)
+    department_id = Column(BigInteger, ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
+    uploaded_by = Column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    # ORM Relationships
+    department = relationship("Department")
+    uploader = relationship("User")
+    chunks = relationship("PolicyChunk", back_populates="document", cascade="all, delete-orphan")
+
+
+class PolicyChunk(Base):
+    __tablename__ = "policy_chunks"
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    document_id = Column(BigInteger, ForeignKey("policy_documents.id", ondelete="CASCADE"), nullable=False)
+    chunk_index = Column(Integer, nullable=False)
+    content = Column(Text, nullable=False)
+    embedding = Column(Vector(384), nullable=False)  # 384-dimensional vector
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # ORM Relationships
+    document = relationship("PolicyDocument", back_populates="chunks")

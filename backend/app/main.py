@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import users, categories, departments, grievances, updateGrievance , auth
+from app.routers import users, categories, departments, grievances, updateGrievance , auth , ai
 
 app = FastAPI(
     title="ResolveRAG Backend API",
@@ -31,3 +31,4 @@ app.include_router(departments.router)
 app.include_router(grievances.router)
 app.include_router(updateGrievance.router)
 app.include_router(auth.router)
+app.include_router(ai.router)
